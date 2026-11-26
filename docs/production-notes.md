@@ -9,7 +9,7 @@ figure comes from a specific incident, the incident is described and the identit
 
 ---
 
-## 1. What a game server costs per 1,000 concurrent players
+## 1. What a realtime server costs per 1,000 concurrent sessions
 
 Measured with my own load generator ([`go-loadtest-swarm`](https://github.com/lasttoss/go-loadtest-swarm)),
 against a Nakama-based backend, on a Kubernetes cluster. Two client profiles matter, and the
@@ -17,23 +17,23 @@ difference between them is the whole point:
 
 | profile | application CPU | UDP path CPU | ingress CPU |
 |---|---|---|---|
-| 1 bot, one op every 4 s (a curious client) | 0.33 core / 1,000 CCU | 0.14 | 0.23 |
-| 4 bots, ~3.7 ops/s each (a busy real client) | **0.92 core / 1,000 CCU** | **0.66** | **0.74** |
+| 1 client, one op every 4 s (idle-ish session) | 0.33 core / 1,000 sessions | 0.14 | 0.23 |
+| 4 clients, ~3.7 ops/s each (a genuinely active session) | **0.92 core / 1,000 sessions** | **0.66** | **0.74** |
 
 The first profile is the one that makes a capacity plan look easy. The second is the one that
-matches a client that is actually playing, and it is the number I plan with.
+matches a client that is actually active, and it is the number I plan with.
 
 Consequences I have used in production:
 
-- **~1 core per 1,000 CCU** for the application tier at a realistic pace, with headroom on top; the
-  UDP path is a *second* consumer at ~0.7 core per 1,000 CCU, which is why it gets its own
+- **~1 core per 1,000 concurrent sessions** for the application tier at a realistic pace, with headroom on top; the
+  UDP path is a *second* consumer at ~0.7 core per 1,000 sessions, which is why it gets its own
   deployment and its own CPU limit rather than sharing the API's.
-- An API pod with a 500 m CPU limit reaches that limit at roughly 750 concurrent players on the UDP
+- An API pod with a 500 m CPU limit reaches that limit at roughly 750 concurrent sessions on the UDP
   path ([`udp-realtime-gameserver`](https://github.com/lasttoss/udp-realtime-gameserver), `docs/kernel-and-limits.md`).
 - A pod that is at its CPU limit does not look slow in `top` - it looks slow in
   `container_cpu_cfs_throttled_periods_total`. Sizing the UDP tier correctly took that metric from
   **1,314 throttled periods to 0**.
-- **6,000-7,000 CCU per API pod** is what I commit to for a Nakama-based title, from production
+- **6,000-7,000 concurrent sessions per API pod** is what I commit to for a Nakama-based realtime backend, from production
   measurements, not from the load test's ceiling.
 
 ## 2. The Redis incident: 10,120 connections from one pod
@@ -76,9 +76,9 @@ Nakama OSS keeps three things per node (presence, match state, and the matchmake
 out is a series of deliberate trades, written up in
 [`nakama-go-server-kit`](https://github.com/lasttoss/nakama-go-server-kit), `docs/multi-pod.md`:
 
-- **relay + a device-kick bus** rather than sticky sessions: a player's socket may land on any pod,
+- **relay + a device-kick bus** rather than sticky sessions: a client's socket may land on any pod,
   and a kick reaches them in **under a second** through Redis pub/sub;
-- measured with **2,000 CCU across 2 pods** in a development cluster, relay included;
+- measured with **2,000 concurrent sessions across 2 pods** in a development cluster, relay included;
 - **client-side integration is a decision, not a detail**: the public WebSocket URL becomes
   per-host instead of per-path, which means the client team has to ship a change before this is
   usable. I would not deploy it without their agreement, and I would say that in the planning
@@ -86,11 +86,11 @@ out is a series of deliberate trades, written up in
 
 ## 4. What I will not claim
 
-- **6,000 CCU is a load test**, not a production peak. The production peaks I can quote are lower and
+- **6,000 concurrent sessions is a load test**, not a production peak. The production peaks I can quote are lower and
   I quote them separately.
 - **The cost figures I give are estimates** (roughly 30 USD/month for the small production setup),
   marked as estimates.
-- **99.99% uptime refers to the game infrastructure I operate**, not to "bug-free code".
+- **99.99% uptime refers to the realtime infrastructure I operate**, not to "bug-free code".
 - **I do not write the Unity or Cocos client.** I design the wire contract, and I write the
   server-side artifacts the client team compiles - `.proto`, `.fbs`, fixtures - plus the tests that
   keep them honest ([`wire-codec`](https://github.com/lasttoss/wire-codec)). The client-side
