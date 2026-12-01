@@ -1,13 +1,19 @@
-### Backend engineer, 14 years. Python · Go · Java · TypeScript
+### Backend engineer — small experiments, with the numbers left in
 
-I build services that hold state, take data from many clients at once, and stay up under load — and I
-measure them, so every number below can be re-run from the repository that produced it.
+I keep a set of self-contained labs. Each one is a single question about a backend system, answered by
+running it, and published with the command that reproduces the number. Nothing here is a product; the
+point is the measurement.
 
-- **[agent-platform](https://github.com/lasttoss/agent-platform)** — LLM gateway in Go: per-role RBAC, token quota, multi-layer cache, audit trail, fail-closed on saturation. **249 tests**; **32 concurrent clients → 6,298 rps, p50 4.2 ms** (Python reference on the same bench: 68 rps).
-- **[mt-glossary-lab](https://github.com/lasttoss/mt-glossary-lab)** — EN→VI machine translation on CPU (**~120 ms/sentence**) plus a term table for developer vocabulary, scored on a dev set and a holdout set that was never opened while tuning: **0/22 → 20/22** required terms.
-- **[oom-evidence-lab](https://github.com/lasttoss/oom-evidence-lab)** — **6 kinds** of Java OOM reproduced in containers; each death leaves one evidence bundle and a 9-field alert. CI re-runs all 6 cases in **25 s** and fails if the docs stop matching.
-- **[parquet-bench](https://github.com/lasttoss/parquet-bench)** — 5M and 50M rows into ClickHouse, with CPU/RAM read from cgroup rather than guessed, and the caveats that make the headline number honest.
-- **[go-log-api](https://github.com/lasttoss/go-log-api)** — event ingest and metric rollups in Go: batched multi-row writes, rollups computed in SQL, Prometheus metrics, backpressure instead of unbounded buffering.
-- **[pgvector-recall-lab](https://github.com/lasttoss/pgvector-recall-lab)** — recall measured against a fixed question set, not eyeballed.
+- **[oom-evidence-lab](https://github.com/lasttoss/oom-evidence-lab)** — six kinds of Java OOM reproduced in containers. Each death leaves one evidence bundle and a nine-field alert; CI re-runs all six cases in 25 s and fails when the docs stop matching the code.
+- **[parquet-bench](https://github.com/lasttoss/parquet-bench)** — 5M and 50M rows into ClickHouse, with CPU and RAM read from cgroup instead of estimated, plus the caveats that make the headline number honest.
+- **[go-log-api](https://github.com/lasttoss/go-log-api)** — event ingest with batched multi-row writes, rollups computed in SQL, backpressure instead of unbounded buffering.
+- **[udp-realtime-gameserver](https://github.com/lasttoss/udp-realtime-gameserver)** — a 30 Hz authoritative room server in Go, with the packet loss and jitter it tolerates written down.
+- **[nakama-global-lab](https://github.com/lasttoss/nakama-global-lab)** — a distributed database under a game backend: what actually fails at migration time, and at which step.
 
-**How I work:** the model writes proposals; rules, thresholds and the classification path stay in code; a person approves; CI fails the build when the boundary is crossed.
+**On agent systems.** A separate line of work covers an LLM gateway (routing, quota, cache, audit), a
+graded harness for agent runs, and a decision model scored against a fixed case set. Those repositories
+stay private; the method is the same as above — define the question, run it, keep the number, and treat
+the verifier as something that can itself be wrong.
+
+**Method.** The model proposes; thresholds, routing and the accept/reject path stay in code; a person
+approves; CI fails the build when a boundary is crossed.
